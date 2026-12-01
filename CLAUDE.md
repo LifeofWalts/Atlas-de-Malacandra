@@ -4,7 +4,7 @@ Atlas 3D interactivo (Three.js r128, un solo archivo: `malacandra.html`) de *Má
 
 ## Reglas del proyecto
 
-- **Sin spoilers.** La página contiene todo el primer libro (22 capítulos), pero solo revela hasta el capítulo que el lector elige en el selector. Todo contenido nuevo lleva su capítulo (`from`) y nunca menciona algo posterior. En el chat, los commits y los PR no describas nada posterior al capítulo que el usuario dice llevar (pregúntalo; la última vez iba en el 15). El usuario aceptó que el código fuente contiene spoilers.
+- **Sin spoilers.** La página contiene todo el primer libro (22 capítulos), pero solo revela hasta el capítulo que el lector elige en el selector. Todo contenido nuevo lleva su capítulo (`from`) y nunca menciona algo posterior. En el chat, los commits y los PR no describas nada posterior al capítulo que el usuario dice llevar (pregúntalo). El usuario terminó el primer libro el 2026-12-01, así que de este libro se puede hablar libremente. De *Perelandra* y *Esa horrible fortaleza* no se adelanta nada. El usuario aceptó que el código fuente contiene spoilers.
 - **Delegación.** Planea con el modelo principal y ejecuta los cambios amplios con un subagente Opus en esfuerzo medio. El modelo principal revisa capturas e integra. Los ajustes pequeños se hacen directo, sin delegar.
 - **Idioma y tono.** Todo el texto de la página va en español, frases cortas, sin rayas largas. Explica desde primeros principios (por qué el aire se junta abajo, por qué todo es alto y delgado).
 - **Fidelidad.** Las descripciones se basan en el texto de Lewis, parafraseadas, sin citas largas.
