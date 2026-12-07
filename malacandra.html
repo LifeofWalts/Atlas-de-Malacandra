@@ -102,7 +102,46 @@
   #list button[aria-pressed="true"] .dot { background: var(--night); }
   @media (max-width: 780px) { .scenes { margin-top: -4px; } .scenes button { padding: 3px 8px; font-size: .8rem; } }
 
+  /* Línea de tiempo: un tramo por capítulo, coloreado por escena */
+  .tl { display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); gap: 2px; align-items: end; height: 26px; }
+  .tl button { height: 14px; padding: 0; border: 0; border-radius: 3px; background: var(--c); opacity: .9; position: relative; }
+  .tl button:hover { height: 20px; opacity: 1; }
+  .tl button.unread { opacity: .28; background: repeating-linear-gradient(135deg, var(--c) 0 3px, transparent 3px 6px); }
+  .tl button[aria-current="step"] { height: 24px; background: var(--gold); opacity: 1; box-shadow: 0 0 0 2px var(--night), 0 0 0 3px var(--gold); }
+  .tlkey { display: flex; gap: 12px; flex-wrap: wrap; font-size: .74rem; color: var(--muted); letter-spacing: .04em; }
+  .tlkey i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .tourbtn { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; }
+  .tourbtn svg { width: 12px; height: 12px; fill: currentColor; }
+
+  /* Recorrido guiado */
+  #tour { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 1; width: min(440px, calc(100% - 24px));
+    background: rgba(42, 27, 51, .92); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); overflow: hidden; }
+  #tour .tbar { height: 3px; background: var(--ink-2); }
+  #tour .tbar i { display: block; height: 100%; width: 0; background: var(--gold); }
+  #tour .trow { display: flex; align-items: center; gap: 6px; padding: 8px 10px; }
+  #tour .trow button { width: 32px; height: 32px; flex: none; border: 1px solid var(--line); background: var(--night); border-radius: 8px; padding: 0; display: grid; place-items: center; }
+  #tour .trow button:hover { border-color: var(--rose); }
+  #tour .trow button svg { width: 12px; height: 12px; fill: currentColor; }
+  #tour .tlab { flex: 1; min-width: 0; font-size: .86rem; line-height: 1.25; }
+  #tour .tlab b { display: block; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+  #tour .tlab span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Números de capítulo sobre la ruta de Ransom */
+  .stopn { position: absolute; left: 0; top: 0; pointer-events: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; border: 0;
+    background: var(--gold); color: var(--night); font-size: .72rem; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums;
+    box-shadow: 0 1px 6px rgba(28, 18, 34, .6); will-change: transform; }
+  .lab.hot { background: var(--ink-2); border-color: var(--gold); }
+  #tip { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; font-size: .8rem; font-weight: 500; padding: 3px 9px; border-radius: 6px;
+    background: rgba(28, 18, 34, .9); color: var(--paper); border: 1px solid var(--line); }
+  #fade { position: absolute; inset: 0; background: var(--night); opacity: 0; pointer-events: none; }
+  .sheet { display: none; }
+  kbd { font: inherit; font-size: .8em; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; }
+
   @media (max-width: 780px) {
+    #app.tall #panel { max-height: 78vh; }
+    .sheet { display: block; flex: none; align-self: center; width: 64px; height: 18px; margin: -6px 0 -6px; padding: 0; border: 0; background: transparent; }
+    .sheet span { display: block; width: 40px; height: 4px; margin: 0 auto; border-radius: 2px; background: var(--line); }
+    #tour { bottom: 10px; }
     #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
     #panel { border-left: 0; border-top: 1px solid var(--line); max-height: 47vh; gap: 12px; padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
     #card h2 { font-size: 1.4rem; }
@@ -114,7 +153,19 @@
 <div id="app">
   <div id="stage">
     <canvas id="c" aria-label="Escena 3D de Malacandra"></canvas>
+    <div id="fade"></div>
     <div id="labels"></div>
+    <div id="tip" hidden></div>
+    <div id="tour" hidden role="region" aria-label="Recorrido del viaje">
+      <div class="tbar"><i id="tprog"></i></div>
+      <div class="trow">
+        <button id="tprev" aria-label="Paso anterior"><svg viewBox="0 0 12 12"><path d="M8.5 1 3 6l5.5 5z"/></svg></button>
+        <button id="tplay" aria-label="Pausar"><svg viewBox="0 0 12 12"><path id="tplayi" d="M2 1h3v10H2zM7 1h3v10H7z"/></svg></button>
+        <button id="tnext" aria-label="Paso siguiente"><svg viewBox="0 0 12 12"><path d="M3.5 1 9 6l-5.5 5z"/></svg></button>
+        <div class="tlab" aria-live="polite"><b id="tch"></b><span id="tname"></span></div>
+        <button id="tstop" aria-label="Terminar el recorrido"><svg viewBox="0 0 12 12"><path d="M2.2 1 6 4.8 9.8 1 11 2.2 7.2 6 11 9.8 9.8 11 6 7.2 2.2 11 1 9.8 4.8 6 1 2.2z"/></svg></button>
+      </div>
+    </div>
     <div id="brand">
       <h1>Malacandra</h1>
       <p>Elige tu capítulo</p>
@@ -133,6 +184,7 @@
     </div>
   </div>
   <aside id="panel">
+    <button class="sheet" id="sheet" aria-expanded="false" aria-label="Agrandar el panel"><span></span></button>
     <div class="chap" id="chap" hidden>
       <div class="chaprow">
         <label for="chsel">Capítulo</label>
@@ -141,6 +193,9 @@
         <button id="chnext" class="step" aria-label="Capítulo siguiente">&rsaquo;</button>
         <span class="of">de 22</span>
       </div>
+      <div class="tl" id="tl" role="group" aria-label="Capítulos del libro"></div>
+      <div class="tlkey" aria-hidden="true"><span><i style="background:#8fae5c"></i>Inglaterra</span><span><i style="background:#7b8fe0"></i>Los cielos</span><span><i style="background:#e392aa"></i>Malacandra</span></div>
+      <button id="tourbtn" class="btn tourbtn"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg><span>Recorrer el viaje</span></button>
       <div class="chask" id="chask" hidden>
         <p id="chmsg"></p>
         <div><button id="chyes" class="btn primary">Sí, revelar</button><button id="chno" class="btn">Cancelar</button></div>
@@ -576,8 +631,10 @@
     $('#hint').textContent = mode === 'world'
       ? (scn === 'cielo' ? 'Arrastra para girar alrededor de la nave. Aquí no hay arriba ni abajo.'
         : scn === 'tierra' ? 'Arrastra para girar, rueda o pellizca para acercarte.'
-        : 'Arrastra para girar, rueda o pellizca para acercarte. Si subes la cámara, el cielo se oscurece.')
+        : 'Arrastra para girar, rueda o pellizca para acercarte. Si subes la cámara, el cielo se oscurece. La línea dorada es el camino de Ransom.')
       : 'Arrastra para girar alrededor de las figuras. Elige una para verla de cerca.';
+    $('#hint').innerHTML = esc($('#hint').textContent) + ' Toca cualquier cosa de la escena para ver su ficha.' +
+      (window.matchMedia('(pointer: fine)').matches ? ' <kbd>←</kbd> <kbd>→</kbd> cambian de capítulo.' : '');
     renderScenes();
   }
   // Conmutador de escena: solo en "El mundo" y si hay más de una escena abierta
@@ -639,7 +696,96 @@
     chSel.innerHTML = a; $('#firstsel').innerHTML = b;
   })();
   var chapterHook = function () {};
+  /* Línea de tiempo */
+  var SCN_COL = { tierra: '#8fae5c', cielo: '#7b8fe0', mal: '#e392aa' }, SCN_NAME = { tierra: 'Inglaterra', cielo: 'Los cielos', mal: 'Malacandra' };
+  var tl = $('#tl');
+  (function () {
+    var h = '';
+    for (var n = 1; n <= TOTAL; n++) h += '<button data-ch="' + n + '" style="--c:' + SCN_COL[sceneFor(n)] + '" title="Capítulo ' + n + ' · ' + SCN_NAME[sceneFor(n)] + '"></button>';
+    tl.innerHTML = h;
+  })();
+  tl.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { tourPause(); requestChapter(+b.getAttribute('data-ch')); } });
+  function syncTimeline() {
+    var bs = tl.children;
+    for (var i = 0; i < bs.length; i++) {
+      var n = i + 1;
+      bs[i].classList.toggle('unread', n > LEIDO);
+      if (n === CH) bs[i].setAttribute('aria-current', 'step'); else bs[i].removeAttribute('aria-current');
+      bs[i].setAttribute('aria-label', 'Capítulo ' + n + ', ' + SCN_NAME[sceneFor(n)] + (n > LEIDO ? ', sin leer' : '') + (n === CH ? ', actual' : ''));
+    }
+    $('#tourbtn').hidden = LEIDO < 2;
+  }
+
+  /* Recorrido guiado: capítulo a capítulo, volando a donde está Ransom */
+  var TOUR_AT = { 1: 'camino', 2: 'rise', 3: 'esfera', 4: 'esfera', 5: 'cielos', 6: 'destino', 7: 'nave', 8: 'rebano', 9: 'handramit', 10: 'aldea', 11: 'aldea', 12: 'aldea',
+    13: 'hnakra', 14: 'torre', 15: 'torre', 16: 'cruce', 17: 'kanaka', 18: 'oyarsa', 19: 'oyarsa', 20: 'oyarsa', 21: 'esfera', 22: 'estudio' };
+  var tour = { on: false, paused: false, t0: 0, dur: 0, left: 0 }, tourEl = $('#tour');
+  function tourStep(n) {
+    n = Math.max(1, Math.min(LEIDO, n));
+    goChapter(n, LEIDO);
+    setMode('world');
+    select(TOUR_AT[n]);
+    var v = ver(findIn(PLACES, TOUR_AT[n])), len = v ? (v.text || '').length + (v.why ? v.why[1].length : 0) : 200;
+    tour.dur = Math.min(22000, Math.max(8000, 3500 + len * 48)); tour.t0 = performance.now(); tour.left = tour.dur;
+    $('#tch').textContent = 'Capítulo ' + n + ' de ' + LEIDO;
+    $('#tname').textContent = v ? v.name : '';
+  }
+  function tourIcon() {
+    $('#tplayi').setAttribute('d', tour.paused ? 'M2 1l9 5-9 5z' : 'M2 1h3v10H2zM7 1h3v10H7z');
+    $('#tplay').setAttribute('aria-label', tour.paused ? 'Seguir' : 'Pausar');
+  }
+  function tourStart() { tour.on = true; tour.paused = false; tourEl.hidden = false; tourIcon(); tourStep(1); }
+  function tourStop() { if (!tour.on) return; tour.on = false; tourEl.hidden = true; }
+  function tourPause() { if (!tour.on || tour.paused) return; tour.paused = true; tour.left = Math.max(0, tour.dur - (performance.now() - tour.t0)); tourIcon(); }
+  function tourPlay() {
+    if (!tour.on) return;
+    if (TOUR_AT[CH] && sel.world !== TOUR_AT[CH]) { tour.paused = false; tourIcon(); tourStep(CH); return; }   // el lector se movió: seguir desde donde está
+    tour.paused = false; tour.t0 = performance.now() - (tour.dur - tour.left); tourIcon();
+  }
+  function tourNext() { if (CH >= LEIDO) { tourStop(); select(null); return; } tourStep(CH + 1); }
+  (function tick() {
+    requestAnimationFrame(tick);
+    if (!tour.on) return;
+    var k = tour.paused ? 1 - tour.left / tour.dur : Math.min(1, (performance.now() - tour.t0) / tour.dur);
+    $('#tprog').style.width = (k * 100).toFixed(1) + '%';
+    if (!tour.paused && k >= 1) tourNext();
+  })();
+  $('#tourbtn').addEventListener('click', tourStart);
+  $('#tstop').addEventListener('click', tourStop);
+  $('#tplay').addEventListener('click', function () { if (tour.paused) tourPlay(); else tourPause(); });
+  $('#tnext').addEventListener('click', function () { tour.paused = false; tourIcon(); tourNext(); });
+  $('#tprev').addEventListener('click', function () { tour.paused = false; tourIcon(); tourStep(CH - 1); });
+  // Cualquier gesto del lector en el panel o en la escena pausa el recorrido
+  $('#panel').addEventListener('pointerdown', function (e) { if (!e.target.closest('#tourbtn')) tourPause(); });
+  canvas.addEventListener('pointerdown', tourPause);
+  canvas.addEventListener('wheel', tourPause, { passive: true });
+
+  /* Teclado */
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var t = e.target, tag = t && t.tagName;
+    if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      if (!CH) return;
+      e.preventDefault();
+      var d = e.key === 'ArrowRight' ? 1 : -1;
+      if (tour.on) { tour.paused = false; tourIcon(); if (d > 0) tourNext(); else tourStep(CH - 1); }
+      else requestChapter((pending || CH) + d);
+    } else if (e.key === 'Escape') {
+      if (!chAsk.hidden) { hideAsk(); chSel.value = String(CH); }
+      else if (tour.on) tourStop();
+      else if (sel[mode]) select(null);
+    } else if (e.key === ' ' && tour.on && tag !== 'BUTTON') { e.preventDefault(); if (tour.paused) tourPlay(); else tourPause(); }
+  });
+
+  /* Hoja del panel en móvil */
+  $('#sheet').addEventListener('click', function () {
+    var on = $('#app').classList.toggle('tall');
+    this.setAttribute('aria-expanded', on); this.setAttribute('aria-label', on ? 'Achicar el panel' : 'Agrandar el panel');
+  });
+
   function syncChapterUI() {
+    syncTimeline();
     $('#chap').hidden = !CH;
     $('#first').hidden = !!CH;
     chSel.value = String(CH || 1);
@@ -694,6 +840,53 @@
   window.__atlas.cam = function () { return [camera.position.x, camera.position.y, camera.position.z, controls.target.x, controls.target.z, camera.aspect].map(function (v) { return Math.round(v * 100) / 100; }); };
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // Color con gestión de luz: los colores se piensan en sRGB, se iluminan en lineal y se comprimen con ACES
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  // Bruma de altura: el aire denso y tibio se junta en lo hondo. Se añade a la niebla de cada material del mundo.
+  var HAZE = { value: 0 }, HAZE_W = { value: 0 }, HAZE_COL = { value: new THREE.Color(0xf6dde6).convertSRGBToLinear() };
+  (function () {
+    var C = THREE.ShaderChunk;
+    C.fog_pars_vertex = C.fog_pars_vertex.replace('varying float fogDepth;', 'varying float fogDepth; varying float vHzY;');
+    C.fog_vertex = C.fog_vertex.replace('fogDepth = - mvPosition.z;', 'fogDepth = - mvPosition.z; vHzY = dot( viewMatrix[ 1 ].xyz, mvPosition.xyz - viewMatrix[ 3 ].xyz );');
+    C.fog_pars_fragment = C.fog_pars_fragment.replace('varying float fogDepth;', 'varying float fogDepth; varying float vHzY; uniform float uHaze; uniform vec3 uHazeCol;');
+    C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
+      'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n\tfloat hz = uHaze * ( 1.0 - smoothstep( 3.0, 17.0, vHzY ) ) * smoothstep( 8.0, 130.0, fogDepth );\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, uHazeCol, hz );');
+  })();
+  function hazeOn(m) {
+    if (!m || m.userData.haze) return; m.userData.haze = true;
+    var prev = m.onBeforeCompile;
+    m.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r); sh.uniforms.uHaze = m === waterMat ? HAZE_W : HAZE; sh.uniforms.uHazeCol = HAZE_COL; };
+    m.needsUpdate = true;
+  }
+  // Pasa a lineal todos los colores de una escena (materiales, vértices, instancias, luces, niebla) una sola vez
+  var _linDone = new Set();
+  function linearize(sc) {
+    function col(c) { if (c && c.isColor && !_linDone.has(c)) { _linDone.add(c); c.convertSRGBToLinear(); } }
+    function mt(m) {
+      if (!m || _linDone.has(m)) return; _linDone.add(m);
+      if (m.color) col(m.color); if (m.emissive) col(m.emissive);
+      if (m.map) { m.map.encoding = THREE.sRGBEncoding; m.map.needsUpdate = true; }
+      if (m.uniforms) Object.keys(m.uniforms).forEach(function (k) { col(m.uniforms[k].value); });
+      m.needsUpdate = true;
+    }
+    if (sc.fog) col(sc.fog.color);   // el fondo se pinta sin codificar: se queda en sRGB
+    sc.traverse(function (o) {
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(mt);
+      if (o.isLight) { col(o.color); if (o.groundColor) col(o.groundColor); }
+      if (o.geometry && !_linDone.has(o.geometry)) {
+        _linDone.add(o.geometry);
+        var a = o.geometry.attributes && o.geometry.attributes.color, c = new THREE.Color();
+        if (a) { for (var i = 0; i < a.count; i++) { c.setRGB(a.getX(i), a.getY(i), a.getZ(i)).convertSRGBToLinear(); a.setXYZ(i, c.r, c.g, c.b); } a.needsUpdate = true; }
+      }
+      if (o.isInstancedMesh && o.instanceColor && !_linDone.has(o.instanceColor)) {
+        _linDone.add(o.instanceColor); var ic = o.instanceColor, cc = new THREE.Color();
+        for (var j = 0; j < ic.count; j++) { cc.setRGB(ic.getX(j), ic.getY(j), ic.getZ(j)).convertSRGBToLinear(); ic.setXYZ(j, cc.r, cc.g, cc.b); }
+        ic.needsUpdate = true;
+      }
+    });
+  }
 
   var D2R = Math.PI / 180;
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -739,13 +932,36 @@
     return { y: floor + (top - floor) * t, t: t, ma: ma };
   }
   function gy(x, z) { return Math.max(terr(x, z).y, 0); }
+  // Qué lugar es un punto del relieve: fondo del cañón, tierra alta o la cuenca de Meldilorn
+  function terrPick(p) {
+    var r = Math.hypot(p.x - MX, p.z - MZ);
+    if (p.x > HALF) return r < 46 ? 'meldilorn' : 'harandra';
+    return terr(p.x, p.z).t < 0.5 ? 'handramit' : 'harandra';
+  }
 
   var world = new THREE.Scene();
   var skyLow = new THREE.Color(0xa9cdea), skyHigh = new THREE.Color(0x090a18), skyNow = new THREE.Color();
   world.background = skyLow.clone();
   world.fog = new THREE.Fog(0xa9cdea, 320, 1100);
-  world.add(new THREE.HemisphereLight(0xd6e6ff, 0xb98a8a, 0.48));
-  var sun = new THREE.DirectionalLight(0xfff0dc, 0.72);
+  // Cúpula de cielo: horizonte pálido y cenit más azul; al subir la cámara se oscurece hacia la noche
+  var SKY = {
+    hor: new THREE.Color(0xd3e2f0), zen: new THREE.Color(0x6f9fd6),
+    nHor: new THREE.Color(0x3a2c4e), nZen: new THREE.Color(0x07081a), fog: new THREE.Color()
+  };
+  var skyDomeMat = new THREE.ShaderMaterial({
+    uniforms: { uHor: { value: SKY.hor }, uZen: { value: SKY.zen }, uNHor: { value: SKY.nHor }, uNZen: { value: SKY.nZen }, uT: { value: 0 } },
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 uHor; uniform vec3 uZen; uniform vec3 uNHor; uniform vec3 uNZen; uniform float uT; varying vec3 vDir;' +
+      'void main(){ float h = max(normalize(vDir).y, 0.0);' +
+      ' vec3 day = mix(uHor, uZen, pow(h, 0.55)); vec3 night = mix(uNHor, uNZen, pow(h, 0.3));' +
+      ' gl_FragColor = vec4(mix(day, night, uT), 1.0);' +
+      '\n #include <tonemapping_fragment>\n #include <encodings_fragment>\n }',
+    side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false
+  });
+  var skyDome = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), skyDomeMat);
+  skyDome.renderOrder = -10; skyDome.frustumCulled = false; world.add(skyDome);
+  world.add(new THREE.HemisphereLight(0xd6e6ff, 0xb98a8a, 0.4));
+  var sun = new THREE.DirectionalLight(0xfff0dc, 0.88);
   sun.position.set(90, 140, 60); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -165; sun.shadow.camera.right = 165; sun.shadow.camera.top = 165; sun.shadow.camera.bottom = -165;
@@ -767,7 +983,19 @@
   /* Cada bloque es un relieve de 220 x 220 con su agua y cuatro faldas verticales hasta y = -6.
      Las faldas no bajan vértices del relieve, así los dos bloques encajan sin zanja en x = 110. */
   var terrMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 });
-  var waterMat = new THREE.MeshStandardMaterial({ color: 0x2f76d8, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.86 });
+  var waterMat = new THREE.MeshStandardMaterial({ color: 0x2f76d8, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.86, flatShading: true });
+  // Olas altas y estrechas, como las describe Ransom: crestas finas que suben mucho para su ancho
+  var WATER_T = { value: 0 };
+  waterMat.customProgramCacheKey = function () { return 'agua-olas'; };   // programa propio: no se confunde con otros materiales
+  waterMat.onBeforeCompile = function (sh) {
+    sh.uniforms.uTime = WATER_T;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n' +
+      'float w1 = pow(0.5 + 0.5 * sin(dot(position.xz, vec2(0.55, 0.83)) * 0.95 - uTime * 1.7), 8.0);\n' +
+      'float w2 = pow(0.5 + 0.5 * sin(dot(position.xz, vec2(-0.78, 0.62)) * 1.35 - uTime * 1.15 + 1.7), 10.0);\n' +
+      'float w3 = pow(0.5 + 0.5 * sin(dot(position.xz, vec2(0.12, -0.99)) * 2.1 - uTime * 2.3 + 4.1), 12.0);\n' +
+      'transformed.y += 0.6 * w1 + 0.4 * w2 + 0.2 * w3 - 0.18;');
+  };
   var skirtMat = new THREE.MeshStandardMaterial({ color: 0x4a3040, roughness: 1, metalness: 0, side: THREE.DoubleSide });
   function skirt(grp, x0, z0, x1, z1) {
     var N = 220, p = new Float32Array((N + 1) * 6), idx = [];
@@ -800,9 +1028,10 @@
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.computeVertexNormals();
     var m = new THREE.Mesh(g, terrMat);
-    m.receiveShadow = true; m.castShadow = true; grp.add(m);
-    var wg = new THREE.PlaneGeometry(SIZE, SIZE); wg.rotateX(-Math.PI / 2); wg.translate(cx, 0, 0);
+    m.userData.pick = terrPick;    m.receiveShadow = true; m.castShadow = true; grp.add(m);
+    var wg = new THREE.PlaneGeometry(SIZE, SIZE, 200, 200); wg.rotateX(-Math.PI / 2); wg.translate(cx, 0, 0);
     var water = new THREE.Mesh(wg, waterMat);
+    water.raycast = function () {};   // el clic atraviesa el agua y cae en el fondo
     water.receiveShadow = true; grp.add(water);
     var x0 = cx - HALF, x1 = cx + HALF;
     skirt(grp, x0, -HALF, x1, -HALF); skirt(grp, x0, HALF, x1, HALF);
@@ -1236,8 +1465,10 @@
   /* --- Agujas, bosque y masas rosadas (instanciados) --- */
   layer = land;
   var dummy = new THREE.Object3D(), tc = new THREE.Color();
+  var PICKTAG = null;   // lugar al que lleva un clic sobre estas instancias
   function instanced(geo, material, list, fn) {
     var m = new THREE.InstancedMesh(geo, material, list.length);
+    if (PICKTAG) { m.userData.pick = PICKTAG; PICKTAG = null; }
     list.forEach(function (it, i) { fn(it, i, m); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); });
     m.castShadow = true; m.receiveShadow = true; layer.add(m); return m;
   }
@@ -1256,7 +1487,7 @@
     });
     for (var i = 0; i < 70; i++) { var zz = -104 + rng() * 208, sd = rng() < 0.5 ? -1 : 1; add(canyonX(zz) + sd * (canyonW(zz) + 10 + rng() * 18), zz, 4 + rng() * 11, 0.9 + rng() * 1.2); }
     var geo = new THREE.ConeGeometry(1, 1, 6); geo.translate(0, 0.5, 0);
-    instanced(geo, mat(0xffffff, 0.9, 0, { flatShading: true }), spires, function (s, i, m) {
+    PICKTAG = 'agujas'; instanced(geo, mat(0xffffff, 0.9, 0, { flatShading: true }), spires, function (s, i, m) {
       dummy.position.set(s.x, s.y, s.z); dummy.rotation.set((rng() - 0.5) * 0.08, rng() * 6, (rng() - 0.5) * 0.08); dummy.scale.set(s.r, s.h + 1.5, s.r);
       m.setColorAt(i, tc.setHSL(0.36 + rng() * 0.06, 0.16 + rng() * 0.12, 0.66 + rng() * 0.14));
     });
@@ -1273,11 +1504,11 @@
       trees.push({ x: x, y: info.y, z: z, h: 12 + rng() * 10 });
     }
     var sg = new THREE.CylinderGeometry(0.1, 0.24, 1, 5); sg.translate(0, 0.5, 0);
-    instanced(sg, mat(0x7650a6, 0.7), trees, function (t) { dummy.position.set(t.x, t.y - 0.3, t.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, t.h, 1); });
+    PICKTAG = 'bosque'; instanced(sg, mat(0x7650a6, 0.7), trees, function (t) { dummy.position.set(t.x, t.y - 0.3, t.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, t.h, 1); });
     var leaves = [];
     trees.forEach(function (t) { for (var k = 0; k < 3; k++) leaves.push({ t: t, k: k }); });
     var lm = mat(0xcba6ee, 0.25, 0, { transparent: true, opacity: 0.74, flatShading: true });
-    var L = instanced(new THREE.IcosahedronGeometry(1, 1), lm, leaves, function (l) {
+    PICKTAG = 'bosque'; var L = instanced(new THREE.IcosahedronGeometry(1, 1), lm, leaves, function (l) {
       var a = rng() * 6.283, s = 0.8 + rng() * 0.6;
       dummy.position.set(l.t.x + Math.cos(a) * 1.1, l.t.y + l.t.h * (0.84 + l.k * 0.07), l.t.z + Math.sin(a) * 1.1);
       dummy.rotation.set((rng() - 0.5) * 0.5, a, (rng() - 0.5) * 0.5); dummy.scale.set(2.5 * s, 0.32, 1.15 * s);
@@ -1299,7 +1530,7 @@
       for (var i = 0; i < n; i++) { var bx = x + (rng() - 0.5) * 15, bz = z + (rng() - 0.5) * 15, r = 2.2 + rng() * 4.4; blobs.push({ x: bx, z: bz, r: r, y: terr(bx, bz).y + r * 0.45 }); }
     }
     roseSites.sort(function (a, b) { return a.x - b.x; });
-    instanced(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff, 0.95, 0, { flatShading: true }), blobs, function (b, i, m) {
+    PICKTAG = 'rosa'; instanced(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff, 0.95, 0, { flatShading: true }), blobs, function (b, i, m) {
       dummy.position.set(b.x, b.y, b.z); dummy.rotation.set(rng() * 3, rng() * 3, 0); dummy.scale.set(b.r, b.r * 0.82, b.r);
       m.setColorAt(i, tc.setHSL(0.975 + rng() * 0.02, 0.62, 0.7 + rng() * 0.09));
     });
@@ -1321,6 +1552,7 @@
     x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
     thulMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0, fog: false, depthWrite: false });
     var s = new THREE.Sprite(thulMat); s.position.copy(THUL); s.scale.setScalar(30); world.add(gate(s, 7));
+    s.userData.pick = function () { return thulMat.opacity > 0.35 ? 'thulcandra' : null; };
   })();
 
   /* ---------- Galería de habitantes (a escala real, 1 unidad = 1 m) ---------- */
@@ -1338,7 +1570,7 @@
     for (var i = 1; i <= 6; i++) { var t = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.025, 0.025), m); t.position.set(RULER_X + 0.17, i, 0); gal.add(t); }
   })();
   var figs = {};
-  function addFig(id, obj, x, h, ry, focusH) { obj.position.set(x, 0, 0); obj.rotation.y = ry || 0; gal.add(obj); figs[id] = { obj: obj, x: x, h: h, ry: ry || 0, fh: focusH || h }; }
+  function addFig(id, obj, x, h, ry, focusH) { obj.userData.pick = id; obj.position.set(x, 0, 0); obj.rotation.y = ry || 0; gal.add(obj); figs[id] = { obj: obj, x: x, h: h, ry: ry || 0, fh: focusH || h }; }
   // Pfifltrigg: silueta mientras solo se conoce de oídas (11 a 16), modelo real desde el 17
   var pfG = new THREE.Group();
   pfG.add(gate(makePfifl(), 11, 16));
@@ -1439,7 +1671,7 @@
       sp.push({ x: x2, z: z2, y: terr(x2, z2).y - 1.5, h: 4 + rngE() * 11, r: 0.9 + rngE() * 1.2 });
     }
     var geo = new THREE.ConeGeometry(1, 1, 6); geo.translate(0, 0.5, 0);
-    instanced(geo, mat(0xffffff, 0.9, 0, { flatShading: true }), sp, function (s, k, m) {
+    PICKTAG = 'agujas'; instanced(geo, mat(0xffffff, 0.9, 0, { flatShading: true }), sp, function (s, k, m) {
       dummy.position.set(s.x, s.y, s.z); dummy.rotation.set((rngE() - 0.5) * 0.08, rngE() * 6, (rngE() - 0.5) * 0.08); dummy.scale.set(s.r, s.h + 1.5, s.r);
       m.setColorAt(k, tc.setHSL(0.36 + rngE() * 0.06, 0.16 + rngE() * 0.12, 0.66 + rngE() * 0.14));
     });
@@ -1451,7 +1683,7 @@
       var n = 8 + Math.floor(rngE() * 7);
       for (var j = 0; j < n; j++) { var bx = x + (rngE() - 0.5) * 15, bz = z + (rngE() - 0.5) * 15, br = 2.2 + rngE() * 4.4; blobs.push({ x: bx, z: bz, r: br, y: terr(bx, bz).y + br * 0.45 }); }
     }
-    instanced(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff, 0.95, 0, { flatShading: true }), blobs, function (b, k, m) {
+    PICKTAG = 'rosa'; instanced(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff, 0.95, 0, { flatShading: true }), blobs, function (b, k, m) {
       dummy.position.set(b.x, b.y, b.z); dummy.rotation.set(rngE() * 3, rngE() * 3, 0); dummy.scale.set(b.r, b.r * 0.82, b.r);
       m.setColorAt(k, tc.setHSL(0.975 + rngE() * 0.02, 0.62, 0.7 + rngE() * 0.09));
     });
@@ -1464,9 +1696,9 @@
       tr.push({ x: tx, y: info.y, z: tz, h: 12 + rngE() * 10 });
     }
     var sg = new THREE.CylinderGeometry(0.1, 0.24, 1, 5); sg.translate(0, 0.5, 0);
-    instanced(sg, mat(0x7650a6, 0.7), tr, function (t) { dummy.position.set(t.x, t.y - 0.3, t.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, t.h, 1); });
+    PICKTAG = 'bosque'; instanced(sg, mat(0x7650a6, 0.7), tr, function (t) { dummy.position.set(t.x, t.y - 0.3, t.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, t.h, 1); });
     var lv = []; tr.forEach(function (t) { for (var k = 0; k < 3; k++) lv.push({ t: t, k: k }); });
-    var L = instanced(new THREE.IcosahedronGeometry(1, 1), mat(0xcba6ee, 0.25, 0, { transparent: true, opacity: 0.74, flatShading: true }), lv, function (l) {
+    PICKTAG = 'bosque'; var L = instanced(new THREE.IcosahedronGeometry(1, 1), mat(0xcba6ee, 0.25, 0, { transparent: true, opacity: 0.74, flatShading: true }), lv, function (l) {
       var a = rngE() * 6.283, s = 0.8 + rngE() * 0.6;
       dummy.position.set(l.t.x + Math.cos(a) * 1.1, l.t.y + l.t.h * (0.84 + l.k * 0.07), l.t.z + Math.sin(a) * 1.1);
       dummy.rotation.set((rngE() - 0.5) * 0.5, a, (rngE() - 0.5) * 0.5); dummy.scale.set(2.5 * s, 0.32, 1.15 * s);
@@ -1482,9 +1714,9 @@
     var gt = [], ang = [-82, -60, -38, -14, 10, 34, 58, 82, -48, 22, -26], rr = [7.5, 9.5, 7, 9.8, 7.2, 9.6, 7.4, 8.8, 5.8, 6, 12.2];
     ang.forEach(function (a, i) { var x = MX + Math.cos(a * D2R) * rr[i], z = MZ + Math.sin(a * D2R) * rr[i]; gt.push({ x: x, z: z, y: gy(x, z), h: 28 + rngE() * 8 }); });
     var tg = new THREE.CylinderGeometry(0.22, 0.5, 1, 10); tg.translate(0, 0.5, 0);
-    instanced(tg, mat(0xeee6d6, 0.45), gt, function (t) { dummy.position.set(t.x, t.y - 0.4, t.z); dummy.rotation.set((rngE() - 0.5) * 0.05, 0, (rngE() - 0.5) * 0.05); dummy.scale.set(1, t.h, 1); });
+    PICKTAG = 'meldilorn'; instanced(tg, mat(0xeee6d6, 0.45), gt, function (t) { dummy.position.set(t.x, t.y - 0.4, t.z); dummy.rotation.set((rngE() - 0.5) * 0.05, 0, (rngE() - 0.5) * 0.05); dummy.scale.set(1, t.h, 1); });
     var fl = []; gt.forEach(function (t) { for (var k = 0; k < 6; k++) fl.push(t); });
-    instanced(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff, 0.55, 0.1, { flatShading: true, emissive: 0x3a2600 }), fl, function (t, k, m) {
+    PICKTAG = 'meldilorn'; instanced(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff, 0.55, 0.1, { flatShading: true, emissive: 0x3a2600 }), fl, function (t, k, m) {
       var a = rngE() * 6.283, d = k % 6 === 0 ? 0 : 1.6 + rngE() * 1.6, s = 2.2 + rngE() * 1.6;
       dummy.position.set(t.x + Math.cos(a) * d, t.y + t.h - 1 + (k % 6 === 0 ? 1.5 : rngE() * 1.5), t.z + Math.sin(a) * d);
       dummy.rotation.set(rngE() * 3, rngE() * 3, 0); dummy.scale.set(s, s * 0.75, s);
@@ -1798,7 +2030,7 @@
     var sun = glow(glowTex([[0, 'rgba(255,255,245,1)'], [0.12, 'rgba(255,244,200,1)'], [0.3, 'rgba(255,204,110,.55)'], [0.6, 'rgba(255,170,70,.15)'], [1, 'rgba(255,150,50,0)']]), 300);
     sun.position.copy(GLOW_P); cielo.add(sun);
     var haze = glow(glowTex([[0, 'rgba(255,210,120,.6)'], [0.4, 'rgba(255,190,90,.2)'], [1, 'rgba(255,180,80,0)']]), 1100, 0.6); haze.position.copy(GLOW_P); cielo.add(haze);
-    cielo.add(new THREE.AmbientLight(0x2a3060, 0.8));
+    cielo.add(new THREE.AmbientLight(0x2a3060, 1.7));
     var key = new THREE.DirectionalLight(0xffd98a, 1.9); key.position.copy(SUN_P); cielo.add(key);
     // La nave, girando muy despacio
     CC.ship = new THREE.Group(); var sh = makeShip(); sh.position.y = -4.1; CC.ship.add(sh); CC.ship.rotation.set(0.3, 0, 0.15); cielo.add(gate(CC.ship, 3));
@@ -1828,6 +2060,8 @@
     // La Luna, solo en el regreso
     CC.moon = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 22), new THREE.MeshStandardMaterial({ color: 0xa6a4a8, roughness: 1 }));
     cielo.add(gate(CC.moon, 21, 21));
+    CC.ship.userData.pick = 'esfera'; CC.earth.userData.pick = 'disco'; CC.mars.userData.pick = 'destino'; CC.marsGlow.userData.pick = 'destino';
+    CC.atmo.raycast = function () {};
   })();
   // Tamaño y distancia de la Tierra, Malacandra y la Luna según el capítulo: [x, y, z, radio]
   var SKY_AT = {
@@ -1946,6 +2180,171 @@
   var hereLab = { el: hereEl, mode: 'world', here: true, pos: V3(0, 0, 0) };
   labels.push(hereLab);
 
+  /* --- El camino de Ransom: una línea dorada que crece con cada capítulo ---
+     Cada tramo termina donde está Ransom al final de ese capítulo. */
+  function dens(a, b, step) { var n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (step || 1.5))), r = []; for (var i = 1; i <= n; i++) r.push([lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]); return r; }
+  function polyline(pts) { var r = [pts[0]]; for (var i = 1; i < pts.length; i++) r = r.concat(dens(pts[i - 1], pts[i])); return r; }
+  var routeMat = new THREE.MeshBasicMaterial({ color: 0xe6b655, fog: false, transparent: true, opacity: 0.95 });
+  var routeX = new THREE.MeshBasicMaterial({ color: 0xe6b655, fog: false, transparent: true, opacity: 0.3, depthTest: false, depthWrite: false });
+  var ROUTES = [];
+  function makeRoute(scene, sceneKey, legs, hf, stops) {
+    var pts = [], ends = [], len = 0, prev = null;
+    legs.forEach(function (lg) {
+      lg.pts.forEach(function (q) {
+        var v = q.isVector3 ? q.clone() : V3(q[0], hf(q[0], q[1]), q[1]);
+        if (prev) { if (v.distanceTo(prev) < 0.05) return; len += v.distanceTo(prev); }
+        pts.push(v); prev = v;
+      });
+      ends.push({ ch: lg.ch, len: len });
+    });
+    var segs = Math.ceil(len / 0.7), curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    // Dos grosores: fino de cerca, grueso de lejos, para que se lea a cualquier distancia
+    function tube(r) {
+      var geo = new THREE.TubeGeometry(curve, segs, r, 6, false);
+      var mesh = new THREE.Mesh(geo, routeMat); mesh.userData.noHaze = true; mesh.raycast = function () {}; mesh.frustumCulled = false; scene.add(mesh);
+      // Segunda pasada sin profundidad y tenue: el camino se adivina a través del bosque
+      var xray = new THREE.Mesh(geo, routeX); xray.userData.noHaze = true; xray.raycast = function () {}; xray.frustumCulled = false; xray.renderOrder = 3; mesh.add(xray);
+      return mesh;
+    }
+    var R = { thin: tube(0.34), thick: tube(1.1), ends: ends, len: len, segs: segs, stops: [] };
+    stops.forEach(function (st) {
+      var b = document.createElement('button'); b.className = 'stopn'; b.hidden = true;
+      b.addEventListener('click', function () { select(st.place); });
+      labelsEl.appendChild(b);
+      var L = { el: b, mode: 'world', scene: sceneKey, stop: true, pos: st.p.clone(), chs: st.chs, place: st.place };
+      labels.push(L); R.stops.push(L);
+    });
+    ROUTES.push(R);
+  }
+  function routeUpdate() {
+    ROUTES.forEach(function (R) {
+      var l = -1;
+      R.ends.forEach(function (e) { if (e.ch <= CH) l = e.len; });
+      R.show = l > 0;
+      [R.thin, R.thick].forEach(function (m) { m.geometry.setDrawRange(0, Math.round(Math.min(1, Math.max(0, l) / R.len) * R.segs) * 36); });
+      R.stops.forEach(function (L) {
+        var c = L.chs.filter(function (n) { return n <= CH; });
+        L.off = !c.length || c.indexOf(CH) >= 0;   // donde está ahora lo marca "Ransom está aquí"
+        var t = !c.length ? '' : c.length === 1 ? String(c[0]) : c[0] + '–' + c[c.length - 1];
+        if (L.el.textContent !== t) { L.el.textContent = t; L.w = 0; }
+        L.el.setAttribute('aria-label', 'Capítulo' + (c.length > 1 ? 's ' : ' ') + t + ': ' + ((ver(findIn(PLACES, L.place)) || {}).name || ''));
+      });
+    });
+  }
+  (function () {
+    function hm(x, z) { var t = terr(x, z).y; return t < 0.2 ? 0.95 : Math.max(t, 0) + 0.55; }
+    var ship = [shipX + 3, SHIP_Z + 6], herd = [westX(HERD_Z + 3, 3), HERD_Z + 3], shore = [eastX(VZ - 1.9, 3.4), VZ - 1.9];
+    var boat = [lakeX + 7.5, LAKE_Z + 7], cave = [caveX - 5.6, AZ + 0.4];
+    var west = [], down = [], back = [], z;
+    for (z = SHIP_Z + 12; z <= HERD_Z; z += 6) west.push([westX(z, 5), z]);
+    var leg9 = [];
+    for (z = HERD_Z - 4; z >= VZ + 6; z -= 6) leg9.push([westX(z, 5), z]);
+    for (z = VZ - 6; z >= LAKE_Z + 14; z -= 5) down.push([riverX(z), z]);
+    for (z = LAKE_Z + 12; z <= VZ + 6; z += 5) back.push([eastX(z, 2), z]);
+    var road = roadPts.map(function (p) { return V3(p.x, p.y + 0.35, p.z); });
+    road[road.length - 1] = V3(cave[0], caveY + 0.55, cave[1]);
+    var cross = roadE.map(function (p) { return V3(p.x, p.y + 0.3, p.z); });
+    makeRoute(world, 'mal', [
+      { ch: 7, pts: polyline([ship, [westX(SHIP_Z + 8, 5), SHIP_Z + 8]]) },
+      { ch: 8, pts: polyline([[westX(SHIP_Z + 8, 5), SHIP_Z + 8]].concat(west, [herd])) },
+      { ch: 9, pts: polyline([herd].concat(leg9, [[eastX(VZ + 2, 6), VZ + 2], shore])) },
+      { ch: 13, pts: polyline([shore, [riverX(VZ - 2), VZ - 2]].concat(down, [boat])) },
+      { ch: 14, pts: polyline([boat].concat(back, [[road[0].x, road[0].z]])).concat(road.slice(1)) },
+      { ch: 16, pts: cross },
+      { ch: 17, pts: polyline([[188.5, 7], [203, -2], [214.6, -6.5], [KX + 4.1, KZ + 0.3]], 1.5) },
+      { ch: 18, pts: polyline([[KX + 4.1, KZ + 0.3], [AV0 - 0.6, 0], [OYX - 2.6, 0]]) }
+    ], hm, [
+      { chs: [7], place: 'nave', p: V3(ship[0], hm(ship[0], ship[1]) + 1.6, ship[1]) },
+      { chs: [8], place: 'rebano', p: V3(herd[0], hm(herd[0], herd[1]) + 1.6, herd[1]) },
+      { chs: [9, 10, 11, 12], place: 'aldea', p: V3(shore[0], hm(shore[0], shore[1]) + 1.6, shore[1]) },
+      { chs: [13], place: 'hnakra', p: V3(boat[0], 2.2, boat[1]) },
+      { chs: [14, 15], place: 'torre', p: V3(cave[0], caveY + 2.2, cave[1]) },
+      { chs: [16], place: 'cruce', p: E.cruceR.clone().setY(E.cruceR.y + 1.4) },
+      { chs: [17], place: 'kanaka', p: E.kanakaR.clone().setY(E.kanakaR.y + 1.6) },
+      { chs: [18, 19, 20], place: 'oyarsa', p: E.oyR.clone().setY(E.oyR.y + 1.6) }
+    ]);
+    function ht(x, z) { return TT.h(x, z) + 0.35; }
+    var rz = TT.roadZ, walk = [];
+    for (var x = -44; x <= -8; x += 3) walk.push([x, rz(x)]);
+    var toRise = [];
+    for (x = -8; x <= 14; x += 3) toRise.push([x, rz(x)]);
+    makeRoute(tierra, 'tierra', [
+      { ch: 1, pts: polyline(walk) },
+      { ch: 2, pts: polyline(toRise.concat([[14, -3], [14, -12], [13.9, -22.5]])) }
+    ], ht, [
+      { chs: [1], place: 'camino', p: V3(-8, ht(-8, rz(-8)) + 1.4, rz(-8)) },
+      { chs: [2], place: 'rise', p: V3(13.9, ht(13.9, -22.5) + 1.4, -22.5) }
+    ]);
+  })();
+
+  /* --- Tocar la escena: cada cosa lleva a su ficha --- */
+  var ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tipEl = $('#tip');
+  ray.camera = camera;
+  var BROAD = { handramit: 1, harandra: 1, agujas: 1, bosque: 1, rosa: 1, meldilorn: 1, thulcandra: 1, cielos: 1 };
+  function shownChain(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
+  function validPick(id) {
+    if (!id) return false;
+    if (mode === 'gal') return !!ver(findIn(FOLK, id)) && figs[id] && figs[id].obj.visible;
+    var it = findIn(PLACES, id); return !!it && (it.scene || 'mal') === scn && !!ver(it);
+  }
+  function nearestPlace(p, R) {
+    var best = null, bd = R;
+    PLACES.forEach(function (it) {
+      if (BROAD[it.id] || (it.scene || 'mal') !== scn || !ver(it)) return;
+      var s = spotOf(it.id); if (!s || s.star) return;
+      var d = scn === 'cielo' ? p.distanceTo(s.p) : Math.hypot(p.x - s.p.x, p.z - s.p.z);
+      if (d < bd) { bd = d; best = it.id; }
+    });
+    return best;
+  }
+  function pickAt(cx, cy) {
+    var r = canvas.getBoundingClientRect();
+    ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    var sc = mode === 'world' ? SC3[scn] : gal, hits = ray.intersectObject(sc, true);
+    for (var i = 0; i < hits.length; i++) {
+      var h = hits[i], o = h.object;
+      if (o.isPoints || o === skyDome || o === marker || !shownChain(o)) continue;
+      var q = o; while (q && q.userData.pick === undefined) q = q.parent;
+      var id = q ? (typeof q.userData.pick === 'function' ? q.userData.pick(h.point) : q.userData.pick) : null;
+      if (mode === 'world') {
+        var near = nearestPlace(h.point, !q ? 16 : typeof q.userData.pick === 'function' ? 10 : 6);
+        if (near && !(q && typeof q.userData.pick === 'string' && !BROAD[q.userData.pick])) id = near;
+      }
+      if (validPick(id)) return id;
+      if (q || o.isMesh && !o.isSprite) return null;   // algo sólido tapa la vista: no se busca detrás
+    }
+    return null;
+  }
+  var down = null, hoverAt = 0, hotId = null;
+  function setHot(id, cx, cy) {
+    if (id !== hotId) {
+      labels.forEach(function (L) { if (L.id) L.el.classList.toggle('hot', L.id === id && L.mode === mode); });
+      hotId = id;
+    }
+    canvas.style.cursor = id ? 'pointer' : '';
+    if (!id) { tipEl.hidden = true; return; }
+    var v = ver(findIn(mode === 'world' ? PLACES : FOLK, id)), r = stage.getBoundingClientRect();
+    tipEl.textContent = v ? v.name : '';
+    tipEl.hidden = false;
+    tipEl.style.transform = 'translate(' + Math.round(cx - r.left + 14) + 'px,' + Math.round(cy - r.top + 16) + 'px)';
+  }
+  canvas.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY, t: performance.now() }; setHot(null); });
+  canvas.addEventListener('pointerup', function (e) {
+    if (!down) return;
+    var moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), quick = performance.now() - down.t < 650;
+    down = null;
+    if (moved > 6 || !quick) return;
+    var id = pickAt(e.clientX, e.clientY);
+    if (id && id !== sel[mode]) select(id);
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (e.buttons || e.pointerType === 'touch' || fly) return;
+    var now = performance.now(); if (now - hoverAt < 90) return; hoverAt = now;
+    setHot(pickAt(e.clientX, e.clientY), e.clientX, e.clientY);
+  });
+  canvas.addEventListener('pointerleave', function () { setHot(null); });
+
   function applyChapter() {
     GATES.forEach(function (g) { g.o.visible = CH >= g.from && (g.to === undefined || CH <= g.to); });
     var both = CH >= 16;
@@ -1954,14 +2353,14 @@
     limits();
     layoutSky();
     var night = CH >= 21;   // de vuelta en Inglaterra ya es de noche
-    TT.skyMat.color.setRGB(night ? 0.5 : 1, night ? 0.53 : 1, night ? 0.66 : 1);
-    tierra.fog.color.setHex(night ? 0x4a4c5c : 0x9a93a2);
+    TT.skyMat.color.setRGB(night ? 0.22 : 1, night ? 0.25 : 1, night ? 0.4 : 1);
+    tierra.fog.color.setHex(night ? 0x4a4c5c : 0x9a93a2).convertSRGBToLinear();
     TT.sun.intensity = night ? 0.25 : 0.85; TT.hemi.intensity = night ? 0.4 : 0.62;
     labels.forEach(function (L) {
       if (!L.id) return;
       var v = ver(findIn(L.mode === 'world' ? PLACES : FOLK, L.id));
       L.off = !v || (L.mode === 'gal' && !figs[L.id].obj.visible);
-      if (v) { L.el.textContent = L.id === 'pfifl' && CH < 17 ? 'Pfifltriggi ?' : v.name; L.el.classList.toggle('locked', !!v.locked); }
+      if (v) { var nt = L.id === 'pfifl' && CH < 17 ? 'Pfifltriggi ?' : v.name; if (L.el.textContent !== nt) { L.el.textContent = nt; L.w = 0; } L.el.classList.toggle('locked', !!v.locked); }
       if (L.mode === 'world') { var s = spotOf(L.id); L.pos.copy(s.p).setY(s.p.y + s.lift); }
       L.el.setAttribute('aria-pressed', sel[L.mode] === L.id ? 'true' : 'false');
       L.occ = false;
@@ -1970,6 +2369,7 @@
     marker.visible = !!h;
     hereLab.off = !h; hereLab.scene = h ? h.scene : null;
     if (h) { SC3[h.scene].add(marker); marker.position.copy(h.p); hereLab.pos.copy(h.p); hereLab.pos.y -= 0.75; }
+    routeUpdate();
   }
 
   var fly = null;
@@ -2042,8 +2442,10 @@
     }
     return false;
   }
+  var cand = [], placed = [];
   function updateLabels() {
     var recheck = (tickN++ % 8) === 0;
+    cand.length = 0;
     for (var i = 0; i < labels.length; i++) {
       var L = labels[i];
       if (L.mode !== mode || L.off || (L.mode === 'world' && L.scene !== scn)) { L.el.hidden = true; continue; }
@@ -2057,12 +2459,34 @@
       var x = (pv.x * 0.5 + 0.5) * W, y = (-pv.y * 0.5 + 0.5) * H;
       if (y < 96 && x < 330) { L.el.hidden = true; continue; }
       L.el.hidden = false;
-      L.el.style.transform = L.tick ? 'translate(-100%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'
-        : L.here ? 'translate(-50%,0) translate(' + x.toFixed(1) + 'px,' + (y + 3).toFixed(1) + 'px)'
-        : 'translate(-50%,-100%) translate(' + x.toFixed(1) + 'px,' + (y - 9).toFixed(1) + 'px)';
+      if (!L.w) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }
+      L.sx = x; L.sy = y; L.sz = pv.z;
+      L.pri = L.tick ? -1 : (L.id && sel[mode] === L.id) ? 0 : L.here ? 1 : L.id === hotId && L.id ? 0.5 : L.stop ? 3 : 2;
+      cand.push(L);
+    }
+    // Sin amontonar: primero lo elegido y "Ransom está aquí", luego lo más cercano; lo que choca se oculta
+    cand.sort(function (a, b) { return a.pri - b.pri || a.sz - b.sz; });
+    placed.length = 0;
+    for (var k = 0; k < cand.length; k++) {
+      var C = cand[k], x0, y0;
+      if (C.tick) { x0 = C.sx - C.w; y0 = C.sy - C.h / 2; }
+      else if (C.here) { x0 = C.sx - C.w / 2; y0 = C.sy + 3; }
+      else if (C.stop) { x0 = C.sx - C.w / 2; y0 = C.sy - C.h / 2; }
+      else { x0 = C.sx - C.w / 2; y0 = C.sy - 9 - C.h; }
+      var x1 = x0 + C.w, y1 = y0 + C.h, hit = false;
+      if (!C.tick && mode === 'world') for (var j = 0; j < placed.length; j++) { var P = placed[j]; if (x0 < P[2] + 3 && x1 > P[0] - 3 && y0 < P[3] + 3 && y1 > P[1] - 3) { hit = true; break; } }
+      if (hit) { C.el.hidden = true; continue; }
+      placed.push([x0, y0, x1, y1]);
+      C.el.style.transform = 'translate(' + x0.toFixed(1) + 'px,' + y0.toFixed(1) + 'px)';
     }
   }
-  var last = performance.now();
+
+  var last = performance.now(), lastKey = null, fadeEl = $('#fade');
+  function fadeIn() {
+    if (reduce) return;
+    fadeEl.style.transition = 'none'; fadeEl.style.opacity = '1'; void fadeEl.offsetWidth;
+    fadeEl.style.transition = 'opacity .65s ease'; fadeEl.style.opacity = '0';
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -2074,6 +2498,7 @@
     var tsec = now / 1000;
     if (!reduce) {
       hnakraPivot.rotation.y -= dt * 0.45;
+      WATER_T.value = tsec;
       fire.scale.y = 0.55 + 0.12 * Math.sin(tsec * 9); fireLight.intensity = 1.4 + 0.3 * Math.sin(tsec * 11);
       for (var i = 0; i < eldilMats.length; i++) eldilMats[i].opacity = eldilMats[i].userData.base * (0.55 + 0.45 * Math.abs(Math.sin(tsec * (1.3 + i * 0.37) + i)));
       for (var id in figs) { var f = figs[id]; if (mode === 'gal' && sel.gal === id && id !== 'wd') f.obj.rotation.y += dt * 0.35; else f.obj.rotation.y += (f.ry - f.obj.rotation.y) * Math.min(1, dt * 4); }
@@ -2083,18 +2508,28 @@
       if (mode === 'world' && scn === 'cielo') { CC.ship.rotation.y += dt * 0.06; CC.earth.rotation.y += dt * 0.02; }
       if (mode === 'world' && scn === 'tierra' && CH >= 21) TT.rain.position.y = -((tsec * 20) % 36);
     }
+    var cd = camera.position.distanceTo(controls.target);
+    routeMat.opacity = 0.3 + 0.65 * sstep(25, 110, cd); routeX.opacity = 0.08 + 0.3 * sstep(25, 110, cd);
+    ROUTES.forEach(function (R) { var far = cd > 170; R.thin.visible = R.show && !far; R.thick.visible = R.show && far; });
+    var key = mode === 'world' ? scn : 'gal';
+    if (key !== lastKey) { if (lastKey) { fadeIn(); setHot(null); } lastKey = key; }
     if (mode === 'world' && scn !== 'mal') renderer.render(scn === 'tierra' ? tierra : cielo, camera);
     else if (mode === 'world') {
       var y = camera.position.y;
       // Sin capítulo elegido no se muestra nada: cielo oscuro con estrellas
       skyT = CH < 7 ? 1 : 0.55 * sstep(8, 30, y) + 0.45 * sstep(30, 92, y);
-      skyNow.copy(skyLow).lerp(skyHigh, skyT);
-      world.background.copy(skyNow); world.fog.color.copy(skyNow);
+      skyDomeMat.uniforms.uT.value = skyT; skyDome.position.copy(camera.position);
+      SKY.fog.copy(SKY.hor).lerp(SKY.nHor, skyT);
+      world.background.copy(SKY.fog).convertLinearToSRGB(); world.fog.color.copy(SKY.fog);
+      HAZE.value = 0.72 * (1 - 0.25 * skyT); HAZE_W.value = HAZE.value * 0.3;   // el agua conserva su azul
       starMat.opacity = skyT; thulMat.opacity = Math.min(1, skyT * 1.3);
       renderer.render(world, camera);
+      HAZE.value = 0;
     } else renderer.render(gal, camera);
     updateLabels();
   }
+  [world, gal, tierra, cielo].forEach(linearize);
+  world.traverse(function (o) { if (o.material && o !== skyDome && !o.userData.noHaze) (Array.isArray(o.material) ? o.material : [o.material]).forEach(hazeOn); });
   chapterHook = function (lost) { applyChapter(); if (lost) onSelect(null); };
   applyChapter();
   requestAnimationFrame(frame);
